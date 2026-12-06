@@ -1,0 +1,10 @@
+{
+  "name": "nachtwache-hosting",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nachtwache Hosting website with Discord OAuth login",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "dotenv": "^16.4.7", "express": "^4.21.2" }
+}
