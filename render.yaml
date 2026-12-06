@@ -9,11 +9,15 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DISCORD_CLIENT_ID
+      - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: DISCORD_CLIENT_SECRET
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
-      - key: DISCORD_REDIRECT_URI
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: DATABASE_URL
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      - key: PGSSL
+        value: "false"
