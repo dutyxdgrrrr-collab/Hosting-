@@ -1,10 +1,10 @@
 {
   "name": "nachtwache-hosting",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Nachtwache hosting website with Google sign-in and a seven-day trial",
+  "description": "Nachtwache hosting website with username/password accounts and a seven-day trial",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=20" },
-  "dependencies": { "dotenv": "^16.4.7", "express": "^4.21.2", "pg": "^8.13.1" }
+  "dependencies": { "dotenv": "^16.4.7", "express": "^4.21.2", "express-rate-limit": "^7.5.0", "pg": "^8.13.1" }
 }

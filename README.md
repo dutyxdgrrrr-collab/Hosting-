@@ -1,42 +1,31 @@
-# Nachtwache — Google Login und 7-Tage-Testphase
+# Nachtwache — Benutzerkonten und 7-Tage-Testphase
 
-Die Node/Express-App bietet Google OAuth2 (OpenID Connect `openid email profile`) und speichert Konten sowie einen einmalig startenden 7-Tage-Testzeitraum in PostgreSQL. Das Google-Client-Secret bleibt als Server-Environment-Variable; es wird nicht in den Browser ausgegeben.
+Die Node/Express-App ermöglicht Registrierung und Anmeldung per Benutzername/Passwort. Passwörter werden mit Node.js `scrypt` und zufälligem Salt gehasht (nie im Klartext gespeichert). Konten und der einmalige sieben Tage lange Testzugang liegen in PostgreSQL.
 
-## Vor dem Deployment konfigurieren
+## Deployment
 
-1. Erstelle ein OAuth-Client vom Typ **Web application** unter [Google Cloud Console → APIs & Services → Credentials](https://console.cloud.google.com/apis/credentials). Konfiguriere den Consent Screen. Für den öffentlichen Login wähle den passenden Veröffentlichungsstatus und richte gegebenenfalls die von Google verlangte Verifizierung ein.
-2. Deploye die App auf einem Node-Hostingdienst mit PostgreSQL. GitHub Pages kann kein Node-Backend oder Datenbank ausführen.
-3. Setze diese Environment Variables auf dem Backend:
-   - `GOOGLE_CLIENT_ID`: OAuth Client ID
-   - `GOOGLE_CLIENT_SECRET`: OAuth Client Secret — nur als geheimen Serverwert eintragen, niemals committen
-   - `GOOGLE_REDIRECT_URI`: exakt `https://DEINE-BACKEND-DOMAIN/auth/google/callback`
-   - `DATABASE_URL`: Connection string einer persistenten PostgreSQL-Datenbank
-   - `SESSION_SECRET`: mindestens 32 zufällige Zeichen
-   - `NODE_ENV=production`
-   - `PGSSL=true` nur, wenn dein Datenbankanbieter TLS mit der hier vorgesehenen SSL-Verbindung verlangt
-4. Füge in Google OAuth Client → **Authorized redirect URIs** exakt denselben Wert aus `GOOGLE_REDIRECT_URI` ein. Die URI muss bytegenau passen.
-5. Setze deine Domain als Authorized JavaScript origin nur, falls dein Google-Konfigurationstyp danach fragt; der OAuth-Code-Flow läuft serverseitig.
-6. Öffne deine Backend-Domain. „Mit Google starten“ führt zum Google-Consent und legt beim ersten erfolgreichen Login das Konto plus 7-Tage-Test an.
+GitHub Pages kann kein Node-Backend oder PostgreSQL ausführen. Deploye das Repository als Node-Webservice mit einer persistenten PostgreSQL-Datenbank. Benötigte Umgebungsvariablen:
 
-## Lokal entwickeln
+- `DATABASE_URL`: PostgreSQL-Connection-String
+- `SESSION_SECRET`: mindestens 32 zufällige Zeichen, nur serverseitig setzen
+- `NODE_ENV=production`
+- `PGSSL=true` nur, wenn der Datenbankanbieter TLS benötigt
+
+Build: `npm install`; Start: `npm start`. Bei vorhandenem Datenbankschema aus der früheren Google-Version führt der Server eine additive Migration aus. Alte Google-Konten werden beibehalten, aber können sich nicht über den neuen Benutzernamen-Login anmelden, solange sie kein Passwort haben.
+
+## Lokal testen
 
 ```sh
 npm install
 cp .env.example .env
-# .env mit OAuth-Werten, PostgreSQL-URL und zufälligem SESSION_SECRET füllen
+# DATABASE_URL und SESSION_SECRET in .env konfigurieren
 npm start
 ```
 
-Für lokales OAuth registriere `http://localhost:3000/auth/google/callback` als Authorized redirect URI und verwende denselben Wert in `.env`.
+Dann `http://localhost:3000` öffnen. Benutzername: 3–24 Zeichen aus Buchstaben, Zahlen und `_`. Passwort: mindestens 12 Zeichen, höchstens 128 Bytes. `Zebra` ist lediglich ein ungeeignetes Beispiel und wird als Passwort abgelehnt; verwende ein eigenes einzigartiges Passwort.
 
-## Was implementiert ist / noch fehlt
+## Konten und Testzugang
 
-- Google-OAuth-Login, signierte HttpOnly-Cookie-Session, Logout und `/api/me`.
-- Serverseitiger, einmaliger 7-Tage-Zeitraum pro Google-Konto; erneutes Anmelden setzt ihn nicht zurück.
-- Die UI zeigt verbleibende Tage und Ablaufdatum.
-- Nach Ablauf wird der Status angezeigt, aber noch keine Dienste gesperrt oder Zahlung ausgelöst. Für echte Einschränkung müssen Bot-/Website-Hosting-Endpoints den Trial-Status prüfen; für spätere Abos braucht es einen Payment-Anbieter.
-- Die Bot-/Website-Panel-Aktionen sind weiterhin Frontend-Demo und starten keine echte Hosting-Infrastruktur.
+Die Testphase startet genau einmal bei Registrierung und wird beim Login nicht zurückgesetzt. Nach sieben Tagen zeigt das Dashboard den Ablaufstatus. Automatische Sperrung, Zahlungen und echtes Bot-/Website-Hosting sind nicht enthalten und müssen separat implementiert werden. Login-Versuche sind pro IP rate-limited.
 
-## Sicherheit
-
-Das zuvor im Chat veröffentlichte Discord-Client-Secret muss im Discord Developer Portal rotiert werden, falls es noch aktiv ist. Dieses Projekt verwendet jetzt Google OAuth; es benötigt keine Discord-OAuth-Secret-Werte.
+Das zuvor im Chat veröffentlichte Discord-Client-Secret muss widerrufen/rotiert werden, falls noch nicht geschehen. Diese Version verwendet weder Discord- noch Google-OAuth.
